@@ -1,8 +1,7 @@
 import asyncio
 
 from aiogram import Bot, Dispatcher
-from aiogram.fsm.storage.redis import RedisStorage
-from redis.asyncio import Redis
+from aiogram.fsm.storage.memory import MemoryStorage
 
 from config import BOT_TOKEN
 from database.db import create_tables
@@ -15,15 +14,9 @@ from handlers.admin import router as admin_router
 
 
 # =========================
-# Redis connection
+# Storage (MemoryStorage)
 # =========================
-redis = Redis(
-    host="localhost",
-    port=6379,
-    db=0
-)
-
-storage = RedisStorage(redis=redis)
+storage = MemoryStorage()
 
 
 # =========================
@@ -44,7 +37,7 @@ dp = Dispatcher(storage=storage)
 dp.include_router(start_router)
 dp.include_router(admin_router)
 dp.include_router(support_router)
-dp.include_router(language_router)   # language oxirida
+dp.include_router(language_router)
 
 
 # =========================
@@ -52,8 +45,12 @@ dp.include_router(language_router)   # language oxirida
 # =========================
 async def on_startup():
     create_tables()
+
+    # Telegram eski sessionlarni tozalash
+    await bot.delete_webhook(drop_pending_updates=True)
+
     print("✅ Bot ishga tushdi")
-    print("✅ Redis active")
+    print("✅ MemoryStorage active")
     print("✅ Database active")
 
 
@@ -62,7 +59,6 @@ async def on_startup():
 # =========================
 async def on_shutdown():
     await bot.session.close()
-    await redis.close()
     print("🛑 Bot to‘xtadi")
 
 
